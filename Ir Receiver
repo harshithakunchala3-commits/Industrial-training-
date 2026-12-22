@@ -1,0 +1,74 @@
+
+#include <IRremote.hpp>
+
+#define IR_RECEIVE_PIN 11
+
+#define LED1 2
+#define LED2 3
+#define LED3 4
+
+bool led1State = false;
+bool led2State = false;
+bool led3State = false;
+
+int button2Count = 0;
+
+// Replace these with your remote's actual command values
+#define BUTTON_1 0x0C
+#define BUTTON_2 0x18
+#define CHANNEL  0x40
+
+void setup()
+{
+  Serial.begin(9600);
+
+  IrReceiver.begin(IR_RECEIVE_PIN, ENABLE_LED_FEEDBACK);
+
+  pinMode(LED1, OUTPUT);
+  pinMode(LED2, OUTPUT);
+  pinMode(LED3, OUTPUT);
+
+  digitalWrite(LED1, LOW);
+  digitalWrite(LED2, LOW);
+  digitalWrite(LED3, LOW);
+}
+
+void loop()
+{
+  if (IrReceiver.decode())
+  {
+    byte command = IrReceiver.decodedIRData.command;
+
+    // Ignore repeated signals from holding a button
+    if (!(IrReceiver.decodedIRData.flags &
+          IRDATA_FLAGS_IS_REPEAT))
+    {
+      if (command == BUTTON_1)
+      {
+        led1State = !led1State;
+        digitalWrite(LED1, led1State);
+      }
+
+      else if (command == BUTTON_2)
+      {
+        button2Count++;
+
+        if (button2Count == 2)
+        {
+          led2State = !led2State;
+          digitalWrite(LED2, led2State);
+
+          button2Count = 0;
+        }
+      }
+
+      else if (command == CHANNEL)
+      {
+        led3State = !led3State;
+        digitalWrite(LED3, led3State);
+      }
+    }
+
+    IrReceiver.resume();
+  }
+}
